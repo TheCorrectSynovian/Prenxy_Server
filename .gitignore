@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Data files - NEVER COMMIT SENSITIVE DATA
+data/
+data/users.json
+data/services.json
+data/bookings.json
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+prenxy.db
+prenxy.db-wal
+prenxy.db-shm
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build artifacts
+dist/
+build/

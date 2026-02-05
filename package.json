@@ -1,0 +1,19 @@
+{
+  "name": "prexly-web-demo",
+  "version": "1.0.0",
+  "description": "This is a demo of the Prenxy Instant Service Delivery platform.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.5.0",
+    "express": "^5.2.1",
+    "socket.io": "^4.8.1"
+  }
+}

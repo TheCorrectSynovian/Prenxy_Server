@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prenxy | 10-Minute Service Delivery</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --radius-sm: 12px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --elev-1: 0 4px 16px rgba(226,55,68,0.08);
+            --elev-2: 0 12px 40px rgba(226,55,68,0.15);
+        }
+
+        /* Light Theme - Zomato Style */
+        :root[data-theme='light'] {
+            --bg: #FFF5F5;
+            --bg-alt: linear-gradient(135deg, #FFF5F5, #FFFFFF 60%, #FFF8F0 100%);
+            --surface: rgba(255,255,255,0.95);
+            --text: #1F1F1F;
+            --muted: #6B7280;
+            --primary: #E23744;
+            --primary-strong: #CB1A25;
+            --accent: #FFB800;
+            --success: #22C55E;
+            --outline: rgba(0,0,0,0.08);
+            --card-blur: blur(16px);
+        }
+
+        /* Dark Theme - Zomato Style */
+        :root[data-theme='dark'] {
+            --bg: #1A1A1A;
+            --bg-alt: radial-gradient(circle at 20% 10%, rgba(226,55,68,0.15), transparent 40%),
+                       radial-gradient(circle at 80% 90%, rgba(255,184,0,0.1), transparent 40%),
+                       #1A1A1A;
+            --surface: rgba(38, 38, 38, 0.9);
+            --text: #F5F5F5;
+            --muted: #9CA3AF;
+            --primary: #E23744;
+            --primary-strong: #FF4757;
+            --accent: #FFB800;
+            --success: #22C55E;
+            --outline: rgba(255,255,255,0.1);
+            --card-blur: blur(12px);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+            background: var(--bg-alt);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-shell {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 18px 100px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            font-size: 24px;
+            color: var(--primary);
+        }
+
+        .chip {
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--outline);
+            background: var(--surface);
+            backdrop-filter: var(--card-blur);
+            color: var(--text);
+            cursor: pointer;
+            box-shadow: var(--elev-1);
+            transition: all 0.2s;
+        }
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--elev-2);
+        }
+
+        /* Hero Section - Zomato Red Gradient */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, #FF6B6B 50%, #FFB800 100%);
+            border-radius: var(--radius-lg);
+            padding: 40px 28px;
+            margin-bottom: 28px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .hero::after {
+            content: '⚡';
+            position: absolute;
+            bottom: 20px;
+            right: 30px;
+            font-size: 80px;
+            opacity: 0.2;
+        }
+        .hero-content { position: relative; z-index: 1; }
+        .title-xl {
+            font-size: 36px;
+            line-height: 1.15;
+            margin: 14px 0 12px;
+            font-weight: 700;
+        }
+        .hero p { margin: 0; opacity: 0.9; font-size: 15px; }
+        .hero .pill {
+            background: rgba(255,255,255,0.25);
+            color: white;
+            font-weight: 600;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: rgba(226,55,68,0.1);
+            color: var(--primary);
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--surface);
+            border: 1px solid var(--outline);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--elev-1);
+            backdrop-filter: var(--card-blur);
+            margin-bottom: 20px;
+        }
+
+        /* Tabs - Zomato Style */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+            background: rgba(226,55,68,0.08);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+        }
+        [data-theme='dark'] .tabs { background: rgba(226,55,68,0.15); }
+        .tab {
+            flex: 1;
+            padding: 12px 16px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            color: var(--muted);
+        }
+        .tab:hover { background: rgba(226,55,68,0.05); }
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(226,55,68,0.3);
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+        }
+
+        /* Input */
+        .input {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg);
+            border: 2px solid var(--outline);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(226,55,68,0.1);
+        }
+
+        /* Buttons - Zomato Style */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            background: var(--primary);
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(226,55,68,0.3);
+        }
+        .btn.secondary {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn.secondary:hover {
+            background: rgba(226,55,68,0.05);
+        }
+        .btn.ghost {
+            background: transparent;
+            border: 1px solid var(--outline);
+            color: var(--text);
+        }
+        .btn.ghost:hover {
+            background: var(--surface);
+            border-color: var(--primary);
+        }
+        .btn.success {
+            background: var(--success);
+        }
+        .btn.success:hover {
+            box-shadow: 0 8px 24px rgba(34,197,94,0.3);
+        }
+        .btn.accent {
+            background: var(--accent);
+            color: #1F1F1F;
+        }
+
+        /* Service Categories - Zomato Style */
+        .service-categories {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 4px 0 16px;
+            margin: -4px 0 20px;
+            scrollbar-width: none;
+        }
+        .service-categories::-webkit-scrollbar { display: none; }
+        .category-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 20px;
+            min-width: 100px;
+            background: var(--surface);
+            border: 2px solid var(--outline);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .category-chip:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: var(--elev-2);
+        }
+        .category-chip.active {
+            border-color: var(--primary);
+            background: rgba(226,55,68,0.05);
+        }
+        .category-chip .icon {
+            font-size: 28px;
+        }
+        .category-chip .label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Service Card - Zomato Style */
+        .service-card {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 16px;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--outline);
+            background: var(--surface);
+            box-shadow: var(--elev-1);
+            transition: all 0.2s;
+        }
+        .service-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--elev-2);
+            border-color: var(--primary);
+        }
+        .service-card img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+        }
+        .service-info { display: flex; flex-direction: column; gap: 6px; }
+        .service-type {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+        .service-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .service-location {
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .service-badges {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge.rating {
+            background: var(--success);
+            color: white;
+        }
+        .badge.eta {
+            background: rgba(255,184,0,0.15);
+            color: #B8860B;
+        }
+        [data-theme='dark'] .badge.eta { color: var(--accent); }
+        .badge.online {
+            background: rgba(34,197,94,0.1);
+            color: var(--success);
+        }
+        .service-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        /* Map */
+        .map-shell {
+            height: 280px;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 2px solid var(--outline);
+            box-shadow: var(--elev-1);
+        }
+        #map { height: 100%; width: 100%; }
+
+        /* Toast Container */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: min(420px, 90vw);
+        }
+        .toast {
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            background: #1F1F1F;
+            color: white;
+            border-left: 4px solid var(--primary);
+            box-shadow: var(--elev-2);
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            display: inline-block;
+            margin-right: 6px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .tag-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* Partner Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--outline);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-val {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 4px;
+        }
+
+        /* Radar Animation */
+        .radar-container {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 30px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .radar-core {
+            width: 70px;
+            height: 70px;
+            background: var(--primary);
+            border-radius: 50%;
+            z-index: 2;
+            box-shadow: 0 0 30px var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .radar-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid var(--primary);
+            opacity: 0;
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        .radar-ring:nth-child(2) { animation-delay: 0.5s; }
+        .radar-ring:nth-child(3) { animation-delay: 1s; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.5); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* Activity List */
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-bottom: 1px solid var(--outline);
+        }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-time {
+            font-size: 12px;
+            color: var(--muted);
+            min-width: 60px;
+        }
+
+        /* Booking Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: var(--surface);
+            border: 1px solid var(--outline);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: var(--elev-2);
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Role Cards */
+        .role-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .role-card {
+            padding: 24px 16px;
+            border: 2px solid var(--outline);
+            border-radius: var(--radius-md);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .role-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+        }
+        .role-card.active {
+            border-color: var(--primary);
+            background: rgba(226,55,68,0.05);
+        }
+        .role-card .icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+        .role-card .title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .role-card .desc {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 640px) {
+            .title-xl { font-size: 28px; }
+            .hero { padding: 28px 20px; }
+            .service-card { grid-template-columns: 1fr; }
+            .service-card img { height: 160px; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="toast-container"></div>
+    
+    <div class="app-shell">
+        <header>
+            <div class="brand">
+                <span class="material-symbols-outlined" style="color: var(--primary); font-size: 32px;">bolt</span>
+                Prenxy
+                <span class="chip">10-Min Delivery</span>
+            </div>
+            <button id="theme-toggle" class="theme-toggle">
+                <span class="material-symbols-outlined">dark_mode</span>
+                <span>Theme</span>
+            </button>
+        </header>
+
+        <!-- LOGIN SCREEN -->
+        <div id="screen-login" class="screen active">
+            <div class="hero">
+                <div class="hero-content">
+                    <span class="pill">⚡ 10-Minute Service Delivery</span>
+                    <h1 class="title-xl">Services at your doorstep, instantly.</h1>
+                    <p>Book verified professionals for any task. Real-time tracking, instant notifications, and secure payments.</p>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="tabs">
+                    <div id="tab-login" class="tab active" onclick="switchAuthMode('login')">Sign In</div>
+                    <div id="tab-register" class="tab" onclick="switchAuthMode('register')">Create Account</div>
+                </div>
+
+                <div class="role-cards" id="role-cards">
+                    <div class="role-card active" data-role="customer" onclick="selectRole('customer')">
+                        <div class="icon">🛒</div>
+                        <div class="title">Customer</div>
+                        <div class="desc">Book services instantly</div>
+                    </div>
+                    <div class="role-card" data-role="partner" onclick="selectRole('partner')">
+                        <div class="icon">🛠️</div>
+                        <div class="title">Partner</div>
+                        <div class="desc">Provide your services</div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 16px;">
+                    <div>
+                        <label class="muted" style="font-size: 12px; display: block; margin-bottom: 6px;">Username</label>
+                        <input id="auth-username" class="input" placeholder="Enter username" />
+                    </div>
+                    <div>
+                        <label class="muted" style="font-size: 12px; display: block; margin-bottom: 6px;">Password</label>
+                        <input id="auth-password" type="password" class="input" placeholder="Enter password" />
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button class="btn" onclick="handleAuthSubmit()" id="auth-submit">Sign In</button>
+                    <button class="btn secondary" onclick="fillDemo()">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">science</span>
+                        Demo Credentials
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-card" style="text-align: center;">
+                <div style="font-size: 14px; color: var(--muted);">Available Services</div>
+                <div class="service-categories" style="justify-content: center; margin-top: 12px;">
+                    <div class="category-chip">
+                        <span class="icon">💇</span>
+                        <span class="label">Electrician</span>
+                    </div>
+                    <div class="category-chip">
+                        <span class="icon">🚗</span>
+                        <span class="label">Car Wash</span>
+                    </div>
+                    <div class="category-chip">
+                        <span class="icon">👨‍🍳</span>
+                        <span class="label">Chef</span>
+                    </div>
+                    <div class="category-chip">
+                        <span class="icon">🧹</span>
+                        <span class="label">Maid</span>
+                    </div>
+                    <div class="category-chip">
+                        <span class="icon">🔧</span>
+                        <span class="label">Plumber</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOMER SCREEN -->
+        <div id="screen-customer" class="screen">
+            <div class="hero" style="padding: 24px;">
+                <div class="hero-content">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+                        <div>
+                            <h2 style="margin: 0; font-size: 24px;">Good to see you! 👋</h2>
+                            <p id="location-label" style="margin: 6px 0 0; opacity: 0.9; font-size: 14px;">
+                                <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">location_on</span>
+                                Tap to set location
+                            </p>
+                        </div>
+                        <div class="tag-row">
+                            <button class="btn" style="background: rgba(255,255,255,0.2); border: none; padding: 10px 14px;" onclick="requestLocation()">
+                                <span class="material-symbols-outlined">my_location</span>
+                            </button>
+                            <button class="btn" style="background: rgba(255,255,255,0.2); border: none; padding: 10px 14px;" onclick="handleLogout()">
+                                <span class="material-symbols-outlined">logout</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--muted);">WHAT DO YOU NEED TODAY?</div>
+            <div class="service-categories" id="service-categories">
+                <div class="category-chip active" data-type="all" onclick="filterByCategory('all')">
+                    <span class="icon">🏠</span>
+                    <span class="label">All</span>
+                </div>
+                <div class="category-chip" data-type="Barber" onclick="filterByCategory('Barber')">
+                    <span class="icon">💇</span>
+                    <span class="label">Electrician</span>
+                </div>
+                <div class="category-chip" data-type="Cleaner" onclick="filterByCategory('Cleaner')">
+                    <span class="icon">🚗</span>
+                    <span class="label">Car Wash</span>
+                </div>
+                <div class="category-chip" data-type="Cook" onclick="filterByCategory('Cook')">
+                    <span class="icon">👨‍🍳</span>
+                    <span class="label">Chef</span>
+                </div>
+                <div class="category-chip" data-type="Maid" onclick="filterByCategory('Maid')">
+                    <span class="icon">🧹</span>
+                    <span class="label">Maid</span>
+                </div>
+                <div class="category-chip" data-type="Delivery" onclick="filterByCategory('Delivery')">
+                    <span class="icon">🔧</span>
+                    <span class="label">Plumber</span>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 24px;">
+                <div class="map-shell"><div id="map"></div></div>
+                <div class="glass-card" style="margin-bottom: 0;">
+                    <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 8px;">Search Services</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input id="search-input" class="input" placeholder="Search by name, type..." oninput="filterServicesLocal()" />
+                        <button class="btn secondary" style="padding: 14px;" onclick="fetchServices()">
+                            <span class="material-symbols-outlined">refresh</span>
+                        </button>
+                    </div>
+                    <div class="tag-row" style="margin-top: 14px;">
+                        <span class="pill"><span class="status-dot"></span>Live Updates</span>
+                        <span class="pill">⚡ 10-min ETA</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="font-size: 14px; font-weight: 600; margin-bottom: 14px; color: var(--muted);">AVAILABLE NOW</div>
+            <div id="service-list" class="grid-2"></div>
+        </div>
+
+        <!-- PARTNER SCREEN -->
+        <div id="screen-psp" class="screen">
+            <div class="hero" style="padding: 24px;">
+                <div class="hero-content">
+                    <span class="pill">Partner Console</span>
+                    <h2 style="margin: 12px 0 6px; font-size: 24px;">Ready to earn? 💰</h2>
+                    <p style="margin: 0; opacity: 0.9; font-size: 14px;">Select your service and go online to receive booking requests.</p>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="grid-2" style="margin-bottom: 16px;">
+                    <div>
+                        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px;">Service Category</label>
+                        <select id="psp-service" class="input"></select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px;">Phone Number</label>
+                        <input id="psp-phone" class="input" placeholder="+1 555 0100" />
+                    </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px;">Service Area</label>
+                    <input id="psp-area" class="input" placeholder="e.g. Downtown, City Center" />
+                </div>
+                <div class="tag-row" style="margin-bottom: 16px;">
+                    <span class="pill" id="psp-loc-pill">
+                        <span class="material-symbols-outlined" style="font-size: 14px;">location_off</span>
+                        Location not set
+                    </span>
+                    <button class="btn secondary" style="padding: 10px 14px;" onclick="requestLocation('partner')">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">near_me</span>
+                        Use GPS
+                    </button>
+                </div>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <button class="btn success" onclick="registerService()">
+                        <span class="material-symbols-outlined">wifi_tethering</span>
+                        Go Online
+                    </button>
+                    <button class="btn ghost" onclick="handleLogout()">
+                        <span class="material-symbols-outlined">logout</span>
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // --- Globals ---
+        const socket = io();
+        let currentUser = JSON.parse(localStorage.getItem('prenxy_user') || 'null');
+        let myServiceId = null;
+        let servicesCache = [];
+        let authMode = 'login';
+        let selectedRole = 'customer';
+        let selectedCategory = 'all';
+        let userCoords = null;
+        let map, userMarker, serviceMarkers = [];
+
+        // 5 Predefined Services matching app
+        const allowedServices = [
+            { name: 'Urban Electrician', type: 'Barber', icon: '💇' },
+            { name: 'Shine Car Wash', type: 'Cleaner', icon: '🚗' },
+            { name: 'Chef@Home', type: 'Cook', icon: '👨‍🍳' },
+            { name: 'Maid On Call', type: 'Maid', icon: '🧹' },
+            { name: 'Speed Plumber', type: 'Delivery', icon: '🔧' }
+        ];
+
+        // --- Theme Toggle ---
+        const body = document.documentElement;
+        const themeBtn = document.getElementById('theme-toggle');
+        const savedTheme = localStorage.getItem('prenxy_theme') || 'light';
+        body.setAttribute('data-theme', savedTheme);
+        updateThemeIcon();
+
+        themeBtn.addEventListener('click', () => {
+            const next = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', next);
+            localStorage.setItem('prenxy_theme', next);
+            updateThemeIcon();
+        });
+
+        function updateThemeIcon() {
+            const isDark = body.getAttribute('data-theme') === 'dark';
+            themeBtn.querySelector('.material-symbols-outlined').textContent = isDark ? 'light_mode' : 'dark_mode';
+        }
+
+        // --- Auth ---
+        function switchAuthMode(mode) {
+            authMode = mode;
+            document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+            document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+            document.getElementById('auth-submit').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+        }
+
+        function selectRole(role) {
+            selectedRole = role;
+            document.querySelectorAll('.role-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.role === role);
+            });
+        }
+
+        function fillDemo() {
+            document.getElementById('auth-username').value = selectedRole === 'partner' ? 'demo-partner' : 'demo-customer';
+            document.getElementById('auth-password').value = 'password';
+            showToast('Demo credentials filled!');
+        }
+
+        async function handleAuthSubmit() {
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            if (!username || !password) return showToast('Please enter username & password');
+
+            const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+            const payload = authMode === 'login'
+                ? { username, password }
+                : { username, password, role: selectedRole };
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) return showToast(data.error || 'Authentication failed');
+
+                currentUser = data.user;
+                localStorage.setItem('prenxy_user', JSON.stringify(currentUser));
+                socket.emit('whoami', currentUser.id);
+
+                if (currentUser.role === 'customer') {
+                    navigate('screen-customer');
+                    fetchServices();
+                    requestLocation();
+                } else {
+                    navigate('screen-psp');
+                    populateServiceDropdown();
+                    requestLocation('partner');
+                }
+                showToast(authMode === 'login' ? 'Welcome back! 👋' : 'Account created successfully!');
+            } catch (e) {
+                console.error(e);
+                showToast('Network error. Is the server running?');
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            myServiceId = null;
+            localStorage.removeItem('prenxy_user');
+            navigate('screen-login');
+            showToast('Logged out successfully');
+        }
+
+        // --- Navigation ---
+        function navigate(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if (screenId === 'screen-customer') {
+                setTimeout(() => { initMap(); updateMapLocation(); }, 100);
+            }
+        }
+
+        // --- Location + Map ---
+        let isPickingLocation = false;
+
+        function initMap() {
+            if (map) return;
+            map = L.map('map', { zoomControl: false }).setView([20, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+            
+            map.on('click', (e) => {
+                if (isPickingLocation) {
+                    const { lat, lng } = e.latlng;
+                    userCoords = { lat, lng };
+                    updateMapLocation();
+                    document.getElementById('location-label').innerHTML = `
+                        <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">location_on</span>
+                        ${lat.toFixed(4)}, ${lng.toFixed(4)}
+                    `;
+                    showToast('📍 Location set from map');
+                    isPickingLocation = false;
+                }
+            });
+        }
+
+        function requestLocation(role) {
+            if (!navigator.geolocation) {
+                handleLocError(role);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const { latitude, longitude } = pos.coords;
+                userCoords = { lat: latitude, lng: longitude };
+                updateMapLocation();
+                if (role === 'partner') {
+                    document.getElementById('psp-loc-pill').innerHTML = `
+                        <span class="material-symbols-outlined" style="font-size: 14px; color: var(--success);">check_circle</span>
+                        GPS: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}
+                    `;
+                } else {
+                    document.getElementById('location-label').innerHTML = `
+                        <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">location_on</span>
+                        ${latitude.toFixed(4)}, ${longitude.toFixed(4)}
+                    `;
+                }
+                showToast('📍 Location captured');
+            }, () => handleLocError(role));
+        }
+
+        function handleLocError(role) {
+            if (role === 'partner') {
+                showToast('GPS denied. Please enter area manually.');
+            } else {
+                showToast('GPS denied. Tap map to set location.');
+                isPickingLocation = true;
+            }
+        }
+
+        function updateMapLocation() {
+            initMap();
+            if (!userCoords) return;
+            
+            const userIcon = L.divIcon({
+                html: '<div style="background: var(--primary); width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+                className: 'user-marker',
+                iconSize: [20, 20]
+            });
+            
+            if (!userMarker) {
+                userMarker = L.marker([userCoords.lat, userCoords.lng], { icon: userIcon }).addTo(map).bindPopup('📍 You are here');
+            } else {
+                userMarker.setLatLng([userCoords.lat, userCoords.lng]);
+            }
+            map.setView([userCoords.lat, userCoords.lng], 14);
+        }
+
+        function drawServiceMarkers(list) {
+            if (!map) return;
+            serviceMarkers.forEach(m => m.remove());
+            serviceMarkers = [];
+            
+            list.forEach(s => {
+                if (s.lat && s.lng) {
+                    const icon = allowedServices.find(as => as.type === s.type)?.icon || '📍';
+                    const serviceIcon = L.divIcon({
+                        html: `<div style="background: white; padding: 6px 10px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.2); font-size: 16px; white-space: nowrap;">${icon} ${s.name}</div>`,
+                        className: 'service-marker',
+                        iconSize: [100, 30]
+                    });
+                    const marker = L.marker([s.lat, s.lng], { icon: serviceIcon }).addTo(map)
+                        .bindPopup(`<strong>${s.name}</strong><br>${s.type} • ${s.loc || 'Available'}`);
+                    serviceMarkers.push(marker);
+                }
+            });
+        }
+
+        // --- Partner ---
+        function populateServiceDropdown() {
+            const select = document.getElementById('psp-service');
+            select.innerHTML = '';
+            allowedServices.forEach(s => {
+                select.innerHTML += `<option value="${s.name}|${s.type}">${s.icon} ${s.name} (${s.type})</option>`;
+            });
+        }
+
+        async function registerService() {
+            if (!currentUser || currentUser.role !== 'partner') return showToast('Please login as partner');
+            const [name, type] = document.getElementById('psp-service').value.split('|');
+            const phone = document.getElementById('psp-phone').value.trim();
+            const area = document.getElementById('psp-area').value.trim();
+            if (!phone || !area) return showToast('Phone & area are required');
+
+            const payload = {
+                name, type, phone,
+                loc: area,
+                ownerId: currentUser.id,
+                lat: userCoords?.lat,
+                lng: userCoords?.lng
+            };
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) return showToast(data.error || 'Cannot register service');
+
+                myServiceId = data.service.id;
+                socket.emit('partner_login', myServiceId);
+                showToast('🟢 You are now ONLINE!');
+                renderPartnerOnline(data.service);
+            } catch (e) {
+                console.error(e);
+                showToast('Network error');
+            }
+        }
+
+        function renderPartnerOnline(service) {
+            const serviceInfo = allowedServices.find(s => s.type === service.type);
+            const icon = serviceInfo?.icon || '🛠️';
+            
+            const view = document.getElementById('screen-psp');
+            view.innerHTML = `
+                <div class="hero" style="padding: 24px;">
+                    <div class="hero-content">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <div style="font-size: 32px; margin-bottom: 8px;">${icon}</div>
+                                <h2 style="margin: 0; font-size: 22px;">${service.name}</h2>
+                                <p style="margin: 4px 0 0; opacity: 0.9;">${service.type} • ${service.loc}</p>
+                            </div>
+                            <span class="pill" style="background: rgba(34,197,94,0.3); color: white;">
+                                <span class="status-dot" style="background: white;"></span> ONLINE
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-val">12</div>
+                        <div class="stat-label">Today's Orders</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val">$840</div>
+                        <div class="stat-label">Earnings</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val">4.9⭐</div>
+                        <div class="stat-label">Rating</div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="text-align: center;">
+                    <h3 style="margin: 0 0 8px;">Scanning for Customers</h3>
+                    <p style="color: var(--muted); margin: 0 0 16px; font-size: 14px;">Keep this page open to receive booking requests</p>
+                    <div class="radar-container">
+                        <div class="radar-ring"></div>
+                        <div class="radar-ring"></div>
+                        <div class="radar-ring"></div>
+                        <div class="radar-core">
+                            <span class="material-symbols-outlined" style="font-size: 32px;">wifi_tethering</span>
+                        </div>
+                    </div>
+                    <button class="btn ghost" onclick="location.reload()" style="margin-top: 16px;">
+                        <span class="material-symbols-outlined">power_settings_new</span>
+                        Go Offline
+                    </button>
+                </div>
+
+                <div class="glass-card">
+                    <h3 style="margin: 0 0 16px;">Recent Activity</h3>
+                    <div class="activity-item">
+                        <div class="activity-time">10:42 AM</div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600;">Service Completed</div>
+                            <div style="font-size: 12px; color: var(--muted);">Earned $45</div>
+                        </div>
+                        <span class="badge rating">⭐ 5.0</span>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-time">09:15 AM</div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600;">Quick Service</div>
+                            <div style="font-size: 12px; color: var(--muted);">Earned $25</div>
+                        </div>
+                        <span class="badge rating">⭐ 4.8</span>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-time">Yesterday</div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600;">Full Service</div>
+                            <div style="font-size: 12px; color: var(--muted);">Earned $80</div>
+                        </div>
+                        <span class="badge rating">⭐ 5.0</span>
+                    </div>
+                </div>`;
+        }
+
+        // --- Customer Services ---
+        async function fetchServices() {
+            try {
+                const res = await fetch('/api/services');
+                servicesCache = await res.json();
+                renderServices(servicesCache);
+            } catch (e) {
+                console.error(e);
+                showToast('Could not fetch services');
+            }
+        }
+
+        function filterByCategory(type) {
+            selectedCategory = type;
+            document.querySelectorAll('.category-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.type === type);
+            });
+            
+            if (type === 'all') {
+                renderServices(servicesCache, false);
+            } else {
+                const filtered = servicesCache.filter(s => s.type === type);
+                renderServices(filtered, false);
+            }
+        }
+
+        function filterServicesLocal() {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            let filtered = servicesCache.filter(s =>
+                s.name.toLowerCase().includes(q) ||
+                s.type.toLowerCase().includes(q) ||
+                (s.loc || '').toLowerCase().includes(q)
+            );
+            
+            if (selectedCategory !== 'all') {
+                filtered = filtered.filter(s => s.type === selectedCategory);
+            }
+            
+            renderServices(filtered, false);
+        }
+
+        function getServiceImage(s) {
+            return s.img || `https://picsum.photos/seed/${encodeURIComponent(`${s.type}-${s.id}`)}/400/300`;
+        }
+
+        function renderServices(list, updateCache = true) {
+            if (updateCache) servicesCache = list;
+            const container = document.getElementById('service-list');
+            container.innerHTML = '';
+            
+            if (!list.length) {
+                container.innerHTML = `
+                    <div class="glass-card" style="text-align: center; grid-column: 1 / -1; padding: 40px;">
+                        <div style="font-size: 48px; margin-bottom: 12px;">🔍</div>
+                        <div style="font-size: 18px; font-weight: 600;">No services found</div>
+                        <div style="color: var(--muted); margin-top: 6px;">Try a different search or category</div>
+                    </div>`;
+                return;
+            }
+            
+            drawServiceMarkers(list);
+            
+            list.forEach(s => {
+                const serviceInfo = allowedServices.find(as => as.type === s.type);
+                const icon = serviceInfo?.icon || '🛠️';
+                const img = getServiceImage(s);
+                const rating = (4 + Math.random()).toFixed(1);
+                const eta = Math.floor(5 + Math.random() * 10);
+                
+                container.innerHTML += `
+                    <div class="service-card">
+                        <img src="${img}" alt="${s.name}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${s.id}/400/300'" />
+                        <div class="service-info">
+                            <div class="service-type">
+                                <span>${icon}</span>
+                                <span>${s.type}</span>
+                            </div>
+                            <div class="service-name">${s.name}</div>
+                            <div class="service-location">📍 ${s.loc || 'Available nearby'}</div>
+                            <div class="service-badges">
+                                <span class="badge rating">⭐ ${rating}</span>
+                                <span class="badge eta">⚡ ${eta} min</span>
+                                <span class="badge online"><span class="status-dot"></span>Online</span>
+                            </div>
+                            <div class="service-actions">
+                                <button class="btn" style="flex: 1; padding: 10px;" onclick="bookService('${s.id}', '${s.name}')">
+                                    Book Now
+                                </button>
+                                <button class="btn ghost" style="padding: 10px;" onclick="focusServiceOnMap(${s.lat || 'null'}, ${s.lng || 'null'})">
+                                    <span class="material-symbols-outlined">map</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function focusServiceOnMap(lat, lng) {
+            if (!lat || !lng) return showToast('No location data for this provider');
+            initMap();
+            map.setView([lat, lng], 15);
+        }
+
+        function bookService(serviceId, serviceName) {
+            if (!currentUser) return showToast('Please login first');
+            const locText = userCoords ? `${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)}` : 'Location not set';
+            
+            socket.emit('book_service', {
+                serviceId,
+                customerName: currentUser.username,
+                location: locText
+            });
+            
+            showToast(`📲 Notifying ${serviceName}...`);
+        }
+
+        // --- Realtime Socket Events ---
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            if (currentUser) socket.emit('whoami', currentUser.id);
+        });
+
+        socket.on('services_updated', (services) => {
+            servicesCache = services;
+            if (currentUser && currentUser.role === 'customer') {
+                if (selectedCategory !== 'all') {
+                    const filtered = services.filter(s => s.type === selectedCategory);
+                    renderServices(filtered, true);
+                } else {
+                    renderServices(services);
+                }
+            }
+        });
+
+        socket.on('ring', (data) => {
+            playRingSound();
+            showBookingModal(data);
+        });
+
+        socket.on('booking_status', (data) => {
+            showToast(data.message);
+        });
+
+        function showBookingModal(data) {
+            const existing = document.getElementById('booking-modal');
+            if (existing) existing.remove();
+            
+            const modal = document.createElement('div');
+            modal.id = 'booking-modal';
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal-content" style="text-align: center;">
+                    <div style="font-size: 64px; margin-bottom: 16px;">🔔</div>
+                    <h2 style="margin: 0 0 8px; color: var(--primary);">New Booking!</h2>
+                    <p style="color: var(--muted); margin: 0 0 20px;">A customer needs your service</p>
+                    
+                    <div style="background: var(--bg); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 20px; text-align: left;">
+                        <div style="margin-bottom: 10px;">
+                            <div style="font-size: 12px; color: var(--muted);">Customer</div>
+                            <div style="font-weight: 600;">${data.customerName}</div>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <div style="font-size: 12px; color: var(--muted);">Location</div>
+                            <div style="font-weight: 600;">${data.location}</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; color: var(--muted);">Message</div>
+                            <div style="font-weight: 600;">${data.message}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn success" style="flex: 1;" onclick="acceptBooking()">
+                            <span class="material-symbols-outlined">check</span>
+                            Accept
+                        </button>
+                        <button class="btn ghost" style="flex: 1; color: #EF4444; border-color: #EF4444;" onclick="declineBooking()">
+                            <span class="material-symbols-outlined">close</span>
+                            Decline
+                        </button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+        }
+
+        function acceptBooking() {
+            const modal = document.getElementById('booking-modal');
+            if (modal) modal.remove();
+            showToast('✅ Booking Accepted! Head to customer location.');
+        }
+
+        function declineBooking() {
+            const modal = document.getElementById('booking-modal');
+            if (modal) modal.remove();
+            showToast('Booking declined');
+        }
+
+        // --- UI Utilities ---
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+            }, 2500);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function playRingSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const playBeep = (delay, freq) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + delay + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.3);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start(ctx.currentTime + delay);
+                    osc.stop(ctx.currentTime + delay + 0.35);
+                };
+                playBeep(0, 880);
+                playBeep(0.15, 1100);
+                playBeep(0.3, 880);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        // --- Init ---
+        if (currentUser) {
+            if (currentUser.role === 'customer') {
+                navigate('screen-customer');
+                fetchServices();
+                requestLocation();
+            } else {
+                navigate('screen-psp');
+                populateServiceDropdown();
+                requestLocation('partner');
+            }
+            socket.emit('whoami', currentUser.id);
+        }
+        
+        // Initialize map after short delay
+        setTimeout(() => {
+            if (document.getElementById('screen-customer').classList.contains('active')) {
+                initMap();
+            }
+        }, 500);
+    </script>
+</body>
+</html>
